@@ -30,7 +30,65 @@ Découvrez l'Alloeu Basket Club : actualités, calendriers de matchs, équipes e
           {% endif %}
           
           <!-- Contenu textuel superposé -->
-          {% if slide.titre or slide.sous_titre or slide.description or slide.texte_bouton %}
+          {% if forloop.first and next_home_match %}
+          <div class="absolute inset-0 flex items-center justify-center p-4 md:p-12 z-20">
+            <div class="text-center max-w-4xl w-full bg-secondary-900/70 backdrop-blur-md border border-white/20 rounded-3xl p-6 md:p-10 shadow-2xl">
+              
+              <!-- Badge d'appel -->
+              <span class="inline-flex items-center px-4 py-1.5 rounded-full text-xs md:text-sm font-bold uppercase tracking-wider bg-primary-500 text-white mb-4 shadow-lg">
+                🔥 Prochain match à domicile — Venez les supporter !
+              </span>
+
+              <!-- Affiche du match -->
+              <h2 class="text-2xl md:text-4xl lg:text-5xl font-extrabold text-white mb-2 leading-tight font-primary">
+                {{ next_home_match.equipe_domicile }}
+                <span class="block md:inline text-primary-400 text-xl md:text-3xl mx-2 my-1 md:my-0">VS</span>
+                {{ next_home_match.equipe_exterieure }}
+              </h2>
+
+              <!-- Date, heure et compétition -->
+              <p class="text-gray-200 text-sm md:text-lg font-medium mb-6 font-secondary">
+                {{ next_home_match.date_heure|date:"l j F" }}
+                {% if next_home_match.heure_definie %} à {{ next_home_match.date_heure|date:"H\hi" }}{% else %} (Horaire à confirmer){% endif %}
+                {% if next_home_match.competition %} • <span class="text-primary-300">{{ next_home_match.competition }}</span>{% endif %}
+              </p>
+
+              <!-- Compteur dynamique (affiché si l'heure est connue) -->
+              {% if next_home_match.heure_definie %}
+              <div id="hero-countdown" data-target="{{ next_home_match.date_heure|date:'c' }}" class="grid grid-cols-4 gap-2 md:gap-4 max-w-md mx-auto mb-6">
+                <div class="bg-white/10 border border-white/20 rounded-2xl p-2 md:p-3">
+                  <span id="cd-days" class="block text-2xl md:text-4xl font-black text-white font-primary">--</span>
+                  <span class="text-[10px] md:text-xs uppercase tracking-wider text-gray-300">Jours</span>
+                </div>
+                <div class="bg-white/10 border border-white/20 rounded-2xl p-2 md:p-3">
+                  <span id="cd-hours" class="block text-2xl md:text-4xl font-black text-white font-primary">--</span>
+                  <span class="text-[10px] md:text-xs uppercase tracking-wider text-gray-300">Heures</span>
+                </div>
+                <div class="bg-white/10 border border-white/20 rounded-2xl p-2 md:p-3">
+                  <span id="cd-minutes" class="block text-2xl md:text-4xl font-black text-white font-primary">--</span>
+                  <span class="text-[10px] md:text-xs uppercase tracking-wider text-gray-300">Min</span>
+                </div>
+                <div class="bg-white/10 border border-white/20 rounded-2xl p-2 md:p-3">
+                  <span id="cd-seconds" class="block text-2xl md:text-4xl font-black text-primary-400 font-primary">--</span>
+                  <span class="text-[10px] md:text-xs uppercase tracking-wider text-gray-300">Sec</span>
+                </div>
+              </div>
+              {% endif %}
+
+              <!-- Bouton vers le calendrier -->
+              <div>
+                <a href="#next-matches-container" class="inline-flex items-center px-6 py-3 bg-white text-secondary-900 hover:bg-gray-100 font-bold rounded-xl shadow-lg transition-all duration-300 text-sm md:text-base">
+                  Voir tous les matchs
+                  <svg class="w-4 h-4 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                  </svg>
+                </a>
+              </div>
+
+            </div>
+          </div>
+
+          {% elif slide.titre or slide.sous_titre or slide.description or slide.texte_bouton %}
           <div class="absolute inset-0 flex items-center justify-center p-6 md:p-12 z-20">
             <div class="carrousel-content-{{ slide.position_texte|default:'center' }} text-center max-w-4xl w-full">
               
@@ -126,6 +184,40 @@ Découvrez l'Alloeu Basket Club : actualités, calendriers de matchs, équipes e
     },
     speed: HERO_SLIDER_SPEED,
   });
+
+
+</script>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const countdownEl = document.getElementById("hero-countdown");
+    if (!countdownEl) return;
+
+    const targetDate = new Date(countdownEl.dataset.target).getTime();
+    const daysEl = document.getElementById("cd-days");
+    const hoursEl = document.getElementById("cd-hours");
+    const minutesEl = document.getElementById("cd-minutes");
+    const secondsEl = document.getElementById("cd-seconds");
+
+    function updateCountdown() {
+      const now = new Date().getTime();
+      const distance = targetDate - now;
+
+      if (distance <= 0) {
+        countdownEl.innerHTML = '<div class="col-span-4 py-2 text-lg md:text-2xl font-bold text-primary-400">🏀 Coup d\'envoi imminent ou en cours !</div>';
+        clearInterval(timerInterval);
+        return;
+      }
+
+      daysEl.textContent = String(Math.floor(distance / (1000 * 60 * 60 * 24))).padStart(2, "0");
+      hoursEl.textContent = String(Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60))).padStart(2, "0");
+      minutesEl.textContent = String(Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60))).padStart(2, "0");
+      secondsEl.textContent = String(Math.floor((distance % (1000 * 60)) / 1000)).padStart(2, "0");
+    }
+
+    updateCountdown();
+    const timerInterval = setInterval(updateCountdown, 1000);
+  });
 </script>
 {% endwith %}
 
@@ -182,7 +274,7 @@ Découvrez l'Alloeu Basket Club : actualités, calendriers de matchs, équipes e
 
 <section class="bg-white py-20">
   <div class="container mx-auto px-4">
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-10">
       <div>
         <h2 id="inscription" class="text-4xl lg:text-5xl font-bold text-secondary-900 mb-4 font-primary">Vous êtes nouveau(elle) et souhaitez vous inscrire au club ?</h2>
         <p class="text-secondary-600 font-secondary mb-6">Remplissez ce formulaire, le secrétariat vous recontactera rapidement.</p>
@@ -217,7 +309,7 @@ Découvrez l'Alloeu Basket Club : actualités, calendriers de matchs, équipes e
                   <p>Attention : Ce formulaire ne finalise pas votre inscription. <strong>Après soumission :</strong></p>
                   <ul class="list-disc pl-4 mt-1 space-y-1">
                     <li>Vous recevrez un mail de la fédération (FFBB) pour créer votre licence officielle.</li>
-                    <li>L'inscription ne sera définitive qu'une fois votre licence validée et votre accès à <b>SportEasy (SE)</b> confirmé.</li>
+                    <li>L'inscription ne sera définitive qu'une fois votre licence validée et votre accès à <b>SportEasy</b> confirmé.</li>
                   </ul>
                 </div>
               </div>
@@ -914,8 +1006,6 @@ Découvrez l'Alloeu Basket Club : actualités, calendriers de matchs, équipes e
     <div class="text-center mt-24">
       <div class="bg-gradient-to-r from-primary-600 to-blue-800 rounded-3xl p-12 shadow-2xl relative overflow-hidden">
         <!-- Éléments décoratifs -->
-        <div class="absolute inset-0 bg-[url('data:image/svg+xml,%3Csvg" width="60" height="60" viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg"%3E%3Cg fill="none" fill-rule="evenodd"%3E%3Cg fill="%23ffffff" fill-opacity="0.05"%3E%3Ccircle cx="30" cy="30" r="4"/%3E%3C/g%3E%3C/g%3E%3C/svg%3E')] opacity-30"></div>
-        
         <div class="relative z-10">
           <div class="w-16 h-16 bg-white/20 rounded-2xl flex items-center justify-center mx-auto mb-6">
             <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">

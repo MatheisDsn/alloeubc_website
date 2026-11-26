@@ -227,3 +227,22 @@ class DocumentsDossierInscription(models.Model):
 
     def __str__(self):
         return f"{self.nom} / {os.path.basename(self.document.name)}"
+
+class ProchainMatchDomicile(models.Model):
+    scorenco_id = models.CharField(max_length=100, unique=True)
+    equipe_domicile = models.CharField(max_length=150)
+    equipe_exterieure = models.CharField(max_length=150)
+    competition = models.CharField(max_length=200, blank=True)
+    date_heure = models.DateTimeField()
+    heure_definie = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ['date_heure']
+        verbose_name = "Prochain match à domicile (Cache DB)"
+
+    def __str__(self):
+        return f"{self.equipe_domicile} vs {self.equipe_exterieure} ({self.date_heure})"
+
+
+class ScorencoSyncStatus(models.Model):
+    derniere_synchro = models.DateTimeField(null=True, blank=True)

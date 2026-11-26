@@ -1,25 +1,22 @@
-from django.shortcuts import render, redirect, get_object_or_404
+from django.shortcuts import render, redirect
 from django.conf import settings
 from django.urls import reverse, NoReverseMatch
 from django.contrib import messages
 from django.template.loader import render_to_string
-from django.contrib.auth.decorators import login_required
-from django.utils import timezone
 from .models import (CarrousselImages, FAQ, Organisation_card, Entrainement, Tarifs, 
-                     PartenairesSponsor, DocumentsFonctionnement, Equipes, 
-                     DocumentsDossierInscription)
-from .services import get_next_matches, get_last_results
+                     PartenairesSponsor, DocumentsFonctionnement, Equipes)
 from .forms import InscriptionForm
-from .email_service import BrevoEmailService
 import logging
 import requests as http_requests
 from datetime import datetime
+from .services import get_next_matches, get_last_results, get_hero_next_home_match
 
 
 def index(requests):
     # Récupération des données des matchs depuis l'API
     next_matches = get_next_matches(limit=7)
     last_results = get_last_results(limit=7)
+    next_home_match = get_hero_next_home_match()
     
     # Récupération des slides avec résolution des URLs internes
     slides = CarrousselImages.objects.all().order_by('ordre')
@@ -42,8 +39,8 @@ def index(requests):
         "FAQ": FAQ.objects.all().order_by('ordre'),
         "next_matches": next_matches,
         "last_results": last_results,
-    # Formulaire d'inscription sur la page d'accueil
-    "home_inscription_form": InscriptionForm(),
+        "next_home_match": next_home_match,
+        "home_inscription_form": InscriptionForm(),
     }
     
     return render(requests, 'index/accueil.html', context)

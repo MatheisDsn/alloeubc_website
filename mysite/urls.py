@@ -7,6 +7,7 @@ from django.conf import settings
 
 urlpatterns = [
     path("", include("index.urls", namespace='index')),
+    path("analytics/", include("analytics.urls")),
     path("log/", include("accounts.urls", namespace='accounts')),
     path("admin/", admin.site.urls),
     path("sitemap.xml", sitemap, {"sitemaps": {"static": StaticViewSitemap}}, name="sitemap"),

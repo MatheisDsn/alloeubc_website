@@ -161,3 +161,8 @@ WHITENOISE_USE_FINDERS = True
 WHITENOISE_AUTOREFRESH = True
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+
+FFBB_API_BASE_URL = "https://ffbbserver3.ffbb.com/ffbbserver3/api"
+FFBB_API_USERNAME = os.getenv("FFBB_API_USERNAME", "")
+FFBB_API_PASSWORD = os.getenv("FFBB_API_PASSWORD", "")

@@ -2,6 +2,8 @@ import requests
 import datetime
 import json
 import logging
+from django.utils import timezone
+from .models import ProchainMatchDomicile, ScorencoSyncStatus
 
 logger = logging.getLogger(__name__)
 
@@ -234,3 +236,73 @@ def get_last_results(limit=4):
     """Récupère les derniers résultats"""
     matches = fetch_events(filter_value=-1, order="desc", limit=limit)
     return format_match_data(matches)
+
+
+def get_hero_next_home_match():
+    """
+    1. Supprime les matchs déjà passés.
+    2. Interroge Scorenco max 1 fois toutes les 24h pour remplir les prochains matchs à domicile.
+    3. Retourne le tout premier match à venir.
+    """
+    now = timezone.localtime(timezone.now())
+
+    # 1. Suppression immédiate des matchs passés (avec une marge de 15 min après le coup d'envoi si tu veux, ou pile à l'heure)
+    ProchainMatchDomicile.objects.filter(date_heure__lt=now).delete()
+
+    # 2. Vérifier si la dernière synchro date de plus de 24h
+    sync_status, _ = ScorencoSyncStatus.objects.get_or_create(id=1)
+    besoin_synchro = (
+        not sync_status.derniere_synchro 
+        or (now - sync_status.derniere_synchro) > datetime.timedelta(hours=24)
+    )
+
+    if besoin_synchro:
+        try:
+            # On récupère les 25 prochains matchs du club pour avoir de l'avance sur plusieurs semaines
+            upcoming = get_next_matches(limit=25)
+            
+            for m in upcoming:
+                if not m.get('is_home'):
+                    continue
+                
+                date_obj = m.get('date_obj')
+                if not date_obj:
+                    continue
+
+                time_str = m.get('time', 'Heure à définir')
+                heure_definie = time_str != 'Heure à définir'
+
+                if heure_definie:
+                    # Ton format dans services.py est "20h30" ou "20h00"
+                    clean_time = time_str.replace('h', ':')
+                    try:
+                        h, mn = map(int, clean_time.split(':')[:2])
+                        match_time = datetime.time(h, mn)
+                    except ValueError:
+                        match_time = datetime.time(20, 0)
+                        heure_definie = False
+                else:
+                    match_time = datetime.time(20, 0)
+
+                match_dt = timezone.make_aware(datetime.datetime.combine(date_obj, match_time))
+
+                # On n'enregistre que les matchs futurs
+                if match_dt > now:
+                    ProchainMatchDomicile.objects.update_or_create(
+                        scorenco_id=str(m['id']),
+                        defaults={
+                            'equipe_domicile': m['home_team'].get('name_in_competition', 'Alloeu BC'),
+                            'equipe_exterieure': m['away_team'].get('name_in_competition', 'Adversaire'),
+                            'competition': m.get('competition', ''),
+                            'date_heure': match_dt,
+                            'heure_definie': heure_definie,
+                        }
+                    )
+
+            sync_status.derniere_synchro = now
+            sync_status.save()
+        except Exception as e:
+            logger.error(f"Erreur lors de la synchro quotidienne du match à domicile : {e}")
+
+    # 3. Retourne le prochain match à domicile stocké en base
+    return ProchainMatchDomicile.objects.first()

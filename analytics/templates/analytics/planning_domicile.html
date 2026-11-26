@@ -1,0 +1,133 @@
+{% extends "index/base.html" %}
+
+{% block title %}Planning Matchs à Domicile - Alloeu Basket Club{% endblock %}
+
+{% block contain %}
+<section class="bg-gray-50 min-h-screen py-10 lg:py-16">
+  <div class="container mx-auto px-4 max-w-6xl">
+
+    <!-- En-tête + Bouton Synchroniser -->
+    <div class="bg-white rounded-3xl shadow-md border border-gray-100 p-6 md:p-8 mb-8">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-primary-50 text-primary-600 mb-2 font-secondary">
+            Organisation Salle
+          </span>
+          <h1 class="text-2xl md:text-4xl font-bold text-secondary-900 font-primary">
+            Matchs à domicile (3 prochaines semaines)
+          </h1>
+          <p class="text-xs md:text-sm text-secondary-500 mt-1 font-tertiary">
+            {% if updated_at %}
+              Dernière synchronisation FFBB : <strong>{{ updated_at|date:"d/m/Y à H:i:s" }}</strong>
+            {% else %}
+              Aucune synchronisation effectuée pour le moment.
+            {% endif %}
+          </p>
+        </div>
+
+        <form method="post" action="" id="sync-ffbb-form">
+          {% csrf_token %}
+          <button type="submit"
+                  id="sync-ffbb-btn"
+                  class="inline-flex items-center px-5 py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white text-sm font-semibold shadow-sm transition-all cursor-pointer">
+            <svg id="sync-ffbb-icon" class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+            </svg>
+            <span id="sync-ffbb-label">Synchroniser</span>
+          </button>
+        </form>
+      </div>
+    </div>
+
+    {% if success_message %}
+    <div class="mb-6 bg-emerald-50 border-l-4 border-emerald-500 p-4 rounded-r-xl text-emerald-800 text-sm">
+      {{ success_message }}
+    </div>
+    {% endif %}
+
+    {% if error_message %}
+    <div class="mb-6 bg-red-50 border-l-4 border-red-500 p-4 rounded-r-xl text-red-800 text-sm">
+      {{ error_message }}
+    </div>
+    {% endif %}
+
+    {% if matches %}
+      {% regroup matches by date as matches_by_day %}
+      <div class="space-y-8">
+        {% for day in matches_by_day %}
+        <div class="bg-white rounded-3xl shadow-md border border-gray-100 overflow-hidden">
+          
+          <div class="bg-secondary-900 px-6 py-4 flex items-center justify-between">
+            <h2 class="text-lg md:text-xl font-bold text-white font-secondary">
+              📅 {{ day.grouper|date:"l j F Y"|capfirst }}
+            </h2>
+            <span class="px-3 py-1 rounded-full text-xs font-semibold bg-white/10 text-primary-300">
+              {{ day.list|length }} match{{ day.list|length|pluralize }}
+            </span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-gray-100 bg-gray-50/70 text-xs uppercase tracking-wider text-secondary-500">
+                  <th class="py-3.5 px-5">Heure</th>
+                  <th class="py-3.5 px-5">Équipe Alloeu</th>
+                  <th class="py-3.5 px-5">Adversaire</th>
+                  <th class="py-3.5 px-5">Salle</th>
+                  <th class="py-3.5 px-5">N° Match</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-gray-100 text-sm">
+                {% for m in day.list %}
+                <tr class="hover:bg-gray-50/80 transition-colors">
+                  <td class="py-4 px-5 font-bold text-secondary-900 whitespace-nowrap">
+                    {{ m.horaire }}
+                  </td>
+                  <td class="py-4 px-5 font-bold text-primary-600">
+                    {{ m.equipe_domicile }}
+                  </td>
+                  <td class="py-4 px-5 font-medium text-secondary-800">
+                    {{ m.equipe_exterieure }}
+                  </td>
+                  <td class="py-4 px-5 text-secondary-600 text-xs">
+                    {{ m.salle }}
+                  </td>
+                  <td class="py-4 px-5 font-mono text-xs text-secondary-500">
+                    #{{ m.numero }}
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="bg-white rounded-3xl shadow-md border border-gray-100 p-12 text-center">
+        {% if updated_at %}
+          <p class="text-lg font-semibold text-secondary-700">Aucun match à domicile prévu sur les 3 prochaines semaines.</p>
+        {% else %}
+          <p class="text-lg font-semibold text-secondary-700">Cliquez sur « Synchroniser » en haut à droite pour récupérer les matchs depuis la FFBB.</p>
+        {% endif %}
+      </div>
+    {% endif %}
+
+  </div>
+</section>
+
+<script>
+  document.getElementById("sync-ffbb-form")?.addEventListener("submit", function () {
+    const btn = document.getElementById("sync-ffbb-btn");
+    const icon = document.getElementById("sync-ffbb-icon");
+    const label = document.getElementById("sync-ffbb-label");
+    if (btn) {
+      btn.disabled = true;
+      btn.classList.add("opacity-75", "cursor-not-allowed");
+    }
+    if (icon) icon.classList.add("animate-spin");
+    if (label) label.textContent = "Synchronisation...";
+  });
+</script>
+{% endblock %}

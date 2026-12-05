@@ -132,7 +132,11 @@ def format_match_data(matches):
                 try:
                     if 'T' in match_time:
                         dt = datetime.datetime.fromisoformat(match_time.replace('Z', '+00:00'))
-                        dt_local = dt + datetime.timedelta(hours=2)  # Europe/Paris approx
+                        if timezone.is_naive(dt):
+                            dt = timezone.make_aware(dt, datetime.timezone.utc)
+                        
+                        # Conversion automatique vers TIME_ZONE ('Europe/Paris') avec gestion été/hiver
+                        dt_local = timezone.localtime(dt)
                         hour = dt_local.hour
                         minute = dt_local.minute
                         match_time = f"{hour:02d}h{minute:02d}" if minute != 0 else f"{hour:02d}h00"

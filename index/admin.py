@@ -176,3 +176,8 @@ class EquipesAdmin(SortableAdminMixin, admin.ModelAdmin):
             return mark_safe(f"<img src='{obj.photo.url}' style='height:50px;width:50px;object-fit:cover;border-radius:6px;' />")
         return '-'
     photo_preview.short_description = 'Photo'
+
+
+
+admin.site.register(ProchainMatchDomicile)
+admin.site.register(ScorencoSyncStatus)
